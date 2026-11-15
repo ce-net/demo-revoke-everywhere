@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revoke everywhere</title>
+<meta name="description" content="Six cells accept one delegated key. Revoke it once and watch every cell refuse, with the milliseconds since the revoke. A cut-off cell fails closed at its 30 s freshness bound.">
+<meta name="theme-color" content="#070807">
+<link rel="icon" href="https://design.ce-net.com/v1/logo/ce-net-favicon-dark.svg" type="image/svg+xml">
+<script>try{if(localStorage.getItem("ce-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components.css">
+<style>
+body{background:var(--ground);color:var(--ink);margin:0;font-family:var(--sans)}
+.wrap{max-width:var(--max);margin:0 auto;padding:var(--s-6) var(--m) var(--s-8)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);margin-bottom:var(--s-6)}
+.brand{font:400 13px var(--disp);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);text-decoration:none}
+.lede{max-width:44em;color:var(--ink-2);margin:0 0 var(--s-4);font-size:var(--t-base);line-height:1.55}
+.bound{padding:var(--s-4);margin:0 0 var(--s-5);display:flex;gap:var(--s-5);flex-wrap:wrap;align-items:center}
+.bound .num{font:500 var(--t-num) var(--mono)}
+.bound p{margin:0;max-width:40em;color:var(--ink-2);font-size:var(--t-md);line-height:1.5}
+.act{display:flex;gap:var(--s-2);flex-wrap:wrap;align-items:center;margin:0 0 var(--s-5)}
+.act .btn{min-height:44px;padding:0 var(--s-4);font:500 var(--t-xs) var(--sans);letter-spacing:var(--track-label);text-transform:uppercase;border:1px solid var(--line-2)}
+.act .btn.primary{border-color:var(--acc)}
+.act .btn[disabled]{opacity:.4;cursor:default}
+.clock{font:500 var(--t-md) var(--mono);color:var(--ink-2);font-variant-numeric:tabular-nums;margin-left:auto}
+.cells{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s-2)}
+.cell{padding:var(--s-4);display:flex;flex-direction:column;gap:var(--s-2);min-height:150px;border:1px solid var(--line);transition:border-color 150ms,background-color 150ms}
+.cell h3{margin:0;font:500 var(--t-md) var(--mono);color:var(--ink)}
+.cell .ms{font:500 var(--t-xl) var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.cell .ms small{font-size:var(--t-sm);color:var(--ink-3);margin-left:4px}
+.cell .why{font:400 11px/1.5 var(--mono);color:var(--ink-3);margin-top:auto;word-break:break-word}
+.cell.accepting .label i{background:var(--live)}
+.cell.refused,.cell.stale{border-color:var(--bad);background:rgba(239,68,68,.10)}
+.cell.refused .label i,.cell.stale .label i{background:var(--bad)}
+.cell .cut{font:500 var(--t-2xs) var(--sans);letter-spacing:var(--track-label);text-transform:uppercase;color:var(--acc)}
+.bar{height:3px;background:var(--line);border-radius:1px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);width:100%}
+h2{font:500 var(--t-2xs) var(--mono);letter-spacing:var(--track-crumb);text-transform:uppercase;color:var(--ink-2);margin:var(--s-6) 0 var(--s-3)}
+table{width:100%;border-collapse:collapse;font:400 var(--t-sm) var(--mono);font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font:500 var(--t-2xs) var(--sans);letter-spacing:var(--track-label);text-transform:uppercase;color:var(--ink-2)}
+.tbl{padding:var(--s-2) var(--s-3);overflow-x:auto}
+.note{font:400 11px/1.6 var(--mono);color:var(--ink-3);max-width:60em}
+.foot{margin-top:var(--s-7);font:400 11px var(--mono);color:var(--ink-3);display:flex;flex-wrap:wrap;gap:var(--s-4)}
+.foot a{color:var(--ink-2)}
+.tog{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm);color:var(--ink-2);font:500 10.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:8px 10px;cursor:pointer;min-height:36px}
+@media (max-width:760px){.cells{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.wrap{padding:var(--s-4) 16px var(--s-7)}.clock{margin-left:0;width:100%}}
+@media (max-width:420px){.cells{grid-template-columns:1fr}.cell{min-height:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><a class="brand" href="https://ce-net.github.io/demos/">ce-net</a>
+<button class="tog" type="button" id="tog" aria-label="Switch between dark and light">Light</button></header>
+
+<div class="crumb">ce-net / Demos / <b>Revoke everywhere</b></div>
+<h1 class="display lg">Revoke once. Refused everywhere.</h1>
+<p class="lede">Six cells all accept one delegated key. Press revoke: the owner signs one revocation, and each cell turns red the moment it refuses the key, with the milliseconds since the revoke. One cell is cut off and cannot hear the revocation.</p>
+
+<section class="glass ticks bound" aria-label="Freshness bound">
+  <div><div class="label"><i></i>Freshness bound</div><div class="num acc" id="boundv">30 s</div></div>
+  <p id="boundp">A cell that has not received a signed head from the owner for 30 s refuses every call, with any key, until it syncs again. <b id="cutname">clock.now</b> is cut off from the revocation feed the moment you press revoke, so it keeps serving until its bound runs out, then refuses.</p>
+</section>
+
+<div class="act">
+  <button class="btn primary" id="revoke" type="button">Revoke the key</button>
+  <button class="btn" id="heal" type="button" disabled>Reconnect the cut-off cell</button>
+  <button class="btn quiet" id="reset" type="button">Reset</button>
+  <span class="clock" id="clock" aria-live="polite">Not revoked yet</span>
+</div>
+
+<ul class="cells" id="cells" aria-live="polite"></ul>
+<p class="note" id="mode"></p>
+
+<h2>Recorded: time to refusal over 20 runs</h2>
+<div class="glass tbl"><table id="timing"><thead><tr><th>Cell</th><th>p50 ms</th><th>max ms</th><th>last accept, max ms</th></tr></thead><tbody></tbody></table></div>
+<p class="note" id="timingnote">Loading the recorded runs...</p>
+
+<footer class="foot"><span>Apache-2.0</span><a href="https://github.com/ce-net/demo-demo-revoke-everywhere">Source and proof</a><a href="https://github.com/ce-net/ce-net-proto">ce-net-proto</a><a href="https://ce-net.github.io/demos/">All demos</a></footer>
+</div>
+<script>
+(function(){var b=document.getElementById("tog"),r=document.documentElement;
+function s(){b.textContent=r.dataset.theme==="light"?"Dark":"Light"}s();
+b.onclick=function(){if(r.dataset.theme==="light"){delete r.dataset.theme;try{localStorage.removeItem("ce-theme")}catch(e){}}else{r.dataset.theme="light";try{localStorage.setItem("ce-theme","light")}catch(e){}}s()}})();
+
+var $=function(id){return document.getElementById(id)};
+var live=null, replay=null, runs=null;
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function fmt(ms){return ms<1000?ms.toFixed(1)+"<small>ms</small>":(ms/1000).toFixed(2)+"<small>s</small>"}
+
+function render(st){
+  $("boundv").textContent=(st.bound_ms/1000)+" s";
+  $("cutname").textContent=st.partitioned;
+  $("revoke").disabled=st.revoked;
+  $("heal").disabled=!st.revoked;
+  $("clock").textContent=st.revoked?((st.since_ms/1000).toFixed(2)+" s since the revoke"):"Not revoked yet";
+  var html="";
+  st.cells.forEach(function(c){
+    var label={accepting:"Accepting",refused:"Refused",stale:"Refused (stale)",waiting:"Syncing"}[c.status]||c.status;
+    var big=c.refused_ms!=null?fmt(c.refused_ms):(st.revoked&&c.status==="accepting"?"serving":"&nbsp;");
+    var bar="";
+    if(c.partitioned||(st.revoked&&c.name===st.partitioned)){
+      var left=Math.max(0,c.fresh_left_ms), k=Math.min(1,left/st.bound_ms);
+      bar='<div class="cut">Cut off'+(c.status==="accepting"?' · refuses in '+(left/1000).toFixed(1)+' s':'')+'</div><div class="bar" aria-hidden="true"><i style="width:'+(k*100).toFixed(1)+'%"></i></div>';
+    }
+    var other=c.other_key?'<div class="why">Other key: '+esc(c.other_key)+'</div>':"";
+    html+='<li><article class="glass cell '+c.status+'"><div class="label"><i></i>'+label+'</div><h3>'+esc(c.name)+'</h3><div class="ms">'+big+'</div>'+bar+'<div class="why">'+esc(c.status==="accepting"?c.output:c.reason)+'</div>'+other+'</article></li>';
+  });
+  $("cells").innerHTML=html;
+}
+
+function post(p){return fetch(p,{method:"POST"})}
+function tick(){fetch("state",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(st){live=true;render(st);setTimeout(tick,100)}).catch(function(){if(live===null)startReplay();else setTimeout(tick,500)})}
+
+// Without the local server (GitHub Pages) the page replays recorded run 1, in real time.
+function startReplay(){
+  live=false;
+  $("mode").textContent="This is a replay of recorded run 1 from results/runs.json. Run it yourself: git clone, then cargo run -- grid.";
+  $("heal").style.display="none";
+  if(!runs){return}
+  var t=runs[0], t0=null;
+  function st(){
+    var since=t0==null?null:performance.now()-t0;
+    return {bound_ms:t.bound_ms,partitioned:(t.cells.find(function(c){return c.partitioned})||{}).cell,revoked:t0!=null,since_ms:since,
+      cells:t.cells.map(function(c,i){var ref=since!=null&&since>=c.refuses_after_ms;
+        return {name:c.cell,partitioned:c.partitioned&&t0!=null,status:ref?(c.partitioned?"stale":"refused"):"accepting",
+          refused_ms:ref?c.refuses_after_ms:null,reason:c.reason,output:(t.outputs&&t.outputs[i]?t.outputs[i][1]:"accepted"),
+          fresh_left_ms:c.partitioned?(since==null?t.bound_ms:c.refuses_after_ms-since):0,other_key:null}})}
+  }
+  replay=function(){render(st());requestAnimationFrame(replay)};
+  $("revoke").onclick=function(){t0=performance.now()};
+  $("reset").onclick=function(){t0=null};
+  replay();
+}
+
+$("revoke").onclick=function(){post("revoke")};
+$("heal").onclick=function(){post("heal")};
+$("reset").onclick=function(){post("reset")};
+
+function pct(a,p){a=a.slice().sort(function(x,y){return x-y});return a[Math.round((a.length-1)*p)]}
+fetch("runs.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(rs){
+  runs=rs;var tb="";
+  rs[0].cells.forEach(function(c,i){
+    var v=rs.map(function(t){return t.cells[i].refuses_after_ms});
+    var la=rs.map(function(t){return t.cells[i].last_accept_ms}).filter(function(x){return x!=null});
+    tb+="<tr><td>"+esc(c.cell)+(c.partitioned?" (cut off)":"")+"</td><td>"+pct(v,.5).toFixed(1)+"</td><td>"+pct(v,1).toFixed(1)+"</td><td>"+(la.length?Math.max.apply(null,la).toFixed(1):"none")+"</td></tr>";
+  });
+  $("timing").querySelector("tbody").innerHTML=tb;
+  var viol=rs.reduce(function(n,t){return n+t.violations.length},0);
+  $("timingnote").textContent=rs.length+" runs, bound "+(rs[0].bound_ms/1000)+" s. Time is from the signed revoke until the cell refuses the key. Violations of the rule (no cell accepts after max(propagation, bound)): "+viol+".";
+  if(live===false)startReplay();
+}).catch(function(){$("timingnote").textContent="The recorded runs are in results/runs.json in the repo."});
+tick();
+</script>
+</body></html>

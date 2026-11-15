@@ -1,0 +1,6 @@
+# The cell's name and the shape of its one line in and one line out.
+name = "hello.greet"
+
+[api]
+input = "{\"name\": string, \"lang\"?: \"en\" | \"sv\"}"
+output = "{\"greeting\": string} | {\"error\": string}"

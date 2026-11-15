@@ -1,0 +1,30 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Unit tests and the end-to-end rule with a 2 s bound (3 runs)
+        run: cargo test --release --locked
+      - name: One full run with the 30 s bound; exits non-zero if any cell accepts after max(propagation, bound)
+        run: cargo run --release --locked -- revoke
+      - name: Wrap the public hello-cell and find the cells through the public local-dev-sim directory
+        run: |
+          git clone --depth 1 https://github.com/ce-net/ce-net-hello-cell-rust ../hello
+          git clone --depth 1 https://github.com/ce-net/ce-net-local-dev-sim ../sim
+          cargo build --release --locked --manifest-path ../hello/Cargo.toml
+          python3 ../sim/cenet_mock.py 7878 &
+          sleep 1
+          cargo run --release --locked -- revoke --bound-s 5 \
+            --directory http://127.0.0.1:7878/mcp --cell hello.greet=../hello/target/release/cell | tee run.log
+          grep -F '{"greeting":"Hello, Ada!"}' run.log

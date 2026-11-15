@@ -1,0 +1,6 @@
+# The cell's name and the shape of its one line in and one line out.
+name = "hash.sha256"
+
+[api]
+input = "{\"text\": string}"
+output = "{\"sha256\": string} | {\"error\": string}"
