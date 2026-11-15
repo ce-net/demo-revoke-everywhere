@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
 description = "Revoke once, refused everywhere: six cells accept one delegated key; one signed revocation turns every cell off, and a partitioned cell fails closed at its freshness bound."
-repository = "https://github.com/ce-net/demo-demo-revoke-everywhere"
+repository = "https://github.com/ce-net/demo-revoke-everywhere"
 
 [dependencies]
 # The open capability token: chains, authorize(), signed revocations. Public, Apache-2.0.

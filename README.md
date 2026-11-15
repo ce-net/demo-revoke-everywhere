@@ -7,15 +7,15 @@ One cell is cut off from the network that carries revocations, so it cannot hear
 **freshness bound of 30 s** runs out. Then it refuses every call, with any key, until it syncs again. The page states
 this bound before you press the button.
 
-Page (a replay of a recorded run): https://ce-net.github.io/demo-demo-revoke-everywhere/
+Page (a replay of a recorded run): https://ce-net.github.io/demo-revoke-everywhere/
 
 ## Run it (under 5 minutes)
 
 You need Rust 1.82 or newer (`rustup`) and git. Nothing else, and no account.
 
 ```sh
-git clone https://github.com/ce-net/demo-demo-revoke-everywhere
-cd demo-demo-revoke-everywhere
+git clone https://github.com/ce-net/demo-revoke-everywhere
+cd demo-revoke-everywhere
 cargo run --release -- grid
 ```
 
